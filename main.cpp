@@ -1549,7 +1549,7 @@ int main(int argc, char** argv)
 	auto tape = TapeRecorder<Tensor4D>();
 	//tape.LoadFromFile(config.mode);
 
-	SGD<Tensor4D> sgd(0.05f, 0.8f, 0.002f);
+	SGD<Tensor4D> sgd(0.01f, 0.8f, 0.002f);
 	const int batch_size = 16;
 
 
@@ -1563,7 +1563,7 @@ int main(int argc, char** argv)
 
 	Layer4D L4(32,  64, Activation::ReLU, InitType::Xavier, "L4");
 	Layer4D L5(64, 256, Activation::ReLU, InitType::Xavier, "L5");
-	Layer4D L6(256, 28*28, Activation::Sigmoid, InitType::UniformSmall, "L6");
+	Layer4D L6(256, 28*28, Activation::Identity, InitType::UniformSmall, "L6");
 
 	auto y = L1.Forward(x->Flatten());
 	y->SetLabel("L1.out");
@@ -1581,7 +1581,8 @@ int main(int argc, char** argv)
 	y = y->Reshape(batch_size, 1, 28, 28);
 	y->SetLabel("output");
 
-	auto loss = y->MeanSquaredError(x);
+	//auto loss = y->MeanSquaredError(x);
+	auto loss = y->Sigmoid_BinaryCrossEntropy(x);
 
 	//auto diff = y - x;
 	//auto loss = (diff->ElementwiseMul(diff))->Sum();
@@ -1932,7 +1933,7 @@ int main(int argc, char** argv)
 
 	Trainer trainer(data, tape, sgd);
 
-	for (int e = 0; e < 5; e++)
+	for (int e = 0; e < 25; e++)
 		trainer.TrainingLoop_Unsupervised();
 
 	trainer.Validate();

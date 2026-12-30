@@ -640,7 +640,7 @@ public:
 
 		float mean = Mean();
 		float sum = 0.0;
-		for (size_t i = 1; i < GetSize(); i++)
+		for (size_t i = 0; i < GetSize(); i++)
 			sum += (Data()[i] - mean) * (Data()[i] - mean);
 		return sum / (float)GetSize();
 	}
@@ -975,6 +975,132 @@ public:
 
 		return Tensor4D({ 1 }, { loss / GetBatches() });
 	}
+
+	Tensor4D BinaryCrossEntropy(const Tensor4D& Target) const
+	{
+		if (GetBatches() != Target.GetBatches())
+			throw std::runtime_error("Tensor4D BinaryCrossEntropy size mismatch");
+		if (GetDepth() != 1)
+			throw std::runtime_error("Tensor4D BinaryCrossEntropy depth must be 1");
+
+		const float eps = 0.0001f;
+		float loss = 0.0f;
+		float N = (float)(GetBatches() * GetRows() * GetColumns());
+
+		for (size_t b = 0; b < GetBatches(); b++)
+			for (size_t r = 0; r < GetRows(); r++)
+				for (size_t c = 0; c < GetColumns(); c++)
+				{
+					float p = At(b, 0, r, c);
+					float t = Target.At(b, 0, r, c);
+
+					p = std::clamp(p, eps, 1.0f - eps);
+
+					loss += -(t * std::log(p) + (1.0f - t) * std::log(1.0f - p));
+				}
+
+		return Tensor4D({ 1 }, { loss / N });
+	}
+
+	Tensor4D BinaryCrossEntropy_Backward(const Tensor4D& Target) const
+	{
+		if (GetShape() != Target.GetShape())
+			throw std::runtime_error("Tensor4D BinaryCrossEntropy_Backward: shape mismatch");
+		if (GetDepth() != 1)
+			throw std::runtime_error("Tensor4D BinaryCrossEntropy_Backward depth must be 1");
+
+		Tensor4D grad(GetShape());
+
+		float N = (float)(GetBatches() * GetRows() * GetColumns());
+
+		for (size_t b = 0; b < GetBatches(); b++)
+			for (size_t r = 0; r < GetRows(); r++)
+				for (size_t c = 0; c < GetColumns(); c++)
+				{
+					float p = At(b, 0, r, c);
+					float t = Target.At(b, 0, r, c);
+					grad.At(b, 0, r, c) = (p - t) / N;
+				}
+		return grad;
+	}
+
+	Tensor4D Sigmoid_BinaryCrossEntropy(const Tensor4D& Target) const
+	{
+		if (GetBatches() != Target.GetBatches())
+			throw std::runtime_error("Tensor4D Sigmoid_BinaryCrossEntropy size mismatch");
+		if (GetDepth() != 1)
+			throw std::runtime_error("Tensor4D Sigmoid_BinaryCrossEntropy depth must be 1");
+
+		const float eps = 0.0001f;
+		float loss = 0.0f;
+		float N = (float)(GetBatches() * GetRows() * GetColumns());
+
+		for (size_t b = 0; b < GetBatches(); b++)
+			for (size_t r = 0; r < GetRows(); r++)
+				for (size_t c = 0; c < GetColumns(); c++)
+				{
+					float v = At(b, 0, r, c);
+					float z;
+
+					if (v >= 0.0f)
+					{
+						z = std::exp(-v);
+						z = 1.0f / (1.0f + z);
+					}
+					else
+					{
+						z = std::exp(v);
+						z = z / (1.0f + z);
+					}
+
+					float t = Target.At(b, 0, r, c);
+
+					z = std::clamp(z, eps, 1.0f - eps);
+
+					loss += -(t * std::log(z) + (1.0f - t) * std::log(1.0f - z));
+				}
+
+		return Tensor4D({ 1 }, { loss / N });
+	}
+
+	Tensor4D Sigmoid_BinaryCrossEntropy_Backward(const Tensor4D& Target) const
+	{
+		if (GetShape() != Target.GetShape())
+			throw std::runtime_error("Tensor4D Sigmoid_BinaryCrossEntropy_Backward: shape mismatch");
+		if (GetDepth() != 1)
+			throw std::runtime_error("Tensor4D Sigmoid_BinaryCrossEntropy depth must be 1");
+
+		Tensor4D grad(GetShape());
+
+		float N = (float)(GetBatches() * GetRows() * GetColumns());
+
+		for (size_t b = 0; b < GetBatches(); b++)
+			for (size_t r = 0; r < GetRows(); r++)
+				for (size_t c = 0; c < GetColumns(); c++)
+				{
+					float x = At(b, 0, r, c);
+
+					// stable sigmoid (same wie forward!)
+					float sig;
+					if (x >= 0.0f)
+					{
+						float z = std::exp(-x);
+						sig = 1.0f / (1.0f + z);
+					}
+					else
+					{
+						float z = std::exp(x);
+						sig = z / (1.0f + z);
+					}
+
+					float t = Target.At(b, 0, r, c);
+
+					grad.At(b, 0, r, c) = (sig - t) / N;
+				}
+		return grad;
+	}
+
+
 
 	int Label2ClassIndex() const
 	{

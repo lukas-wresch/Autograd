@@ -195,7 +195,7 @@ public:
         Metadata new_metadata;
         new_metadata.trainable     = Trainable;
         new_metadata.requires_grad = false;
-        new_metadata.has_weight_decay  = false;
+        new_metadata.has_weight_decay  = WeightDecay;
         metadata.emplace_back(new_metadata);
 
         return (int)values.size() - 1;
@@ -335,6 +335,8 @@ void TapeRecorder<T>::Visit(const NodePtr<T>& node, std::unordered_map<NodePtr<T
     case Operator::MeanSquaredError:
     case Operator::CrossEntropy:
     case Operator::Softmax_CrossEntropy:
+    case Operator::BinaryCrossEntropy:
+    case Operator::Sigmoid_BinaryCrossEntropy:
         AddOpEntry(node->op, GetID(node->left), GetID(node->right), node_id);
         break;
 
@@ -548,6 +550,18 @@ void TapeRecorder<T>::Forward()
                 values[entry.out] = values[entry.a].Softmax_CrossEntropy(values[entry.b]);
             else
                 values[entry.out] = values[entry.a].Softmax().CrossEntropy(values[entry.b]);
+            break;
+        case Operator::BinaryCrossEntropy:
+            if constexpr (std::is_same_v<T, Tensor4D>)
+                values[entry.out] = values[entry.a].BinaryCrossEntropy(values[entry.b]);
+            else
+                throw std::runtime_error("Unsupported Operation");
+            break;
+        case Operator::Sigmoid_BinaryCrossEntropy:
+            if constexpr (std::is_same_v<T, Tensor4D>)
+                values[entry.out] = values[entry.a].Sigmoid_BinaryCrossEntropy(values[entry.b]);
+            else
+                throw std::runtime_error("Unsupported Operation");
             break;
         case Operator::Conv2D:
             if constexpr (std::is_same_v<T, Tensor4D>)
@@ -867,6 +881,18 @@ inline void TapeRecorder<T>::Backward()
             }
             break;
         }
+        case Operator::BinaryCrossEntropy:
+			if constexpr (std::is_same_v<T, Tensor4D>)
+				grads[entry.a] += values[entry.a].BinaryCrossEntropy_Backward(values[entry.b]) * outer_grad;
+			else
+				throw std::runtime_error("Unsupported Operation");
+			break;
+        case Operator::Sigmoid_BinaryCrossEntropy:
+            if constexpr (std::is_same_v<T, Tensor4D>)
+                grads[entry.a] += values[entry.a].Sigmoid_BinaryCrossEntropy_Backward(values[entry.b]) * outer_grad;
+            else
+                throw std::runtime_error("Unsupported Operation");
+            break;
         case Operator::Conv2D:
             if constexpr (std::is_same_v<T, Tensor4D>)
             {
@@ -955,6 +981,7 @@ inline void TapeRecorder<T>::StartCalibration()
     }
 
     m_CalibrationStarted = true;
+    m_IsCalibrated = false;
     m_CalibrationBatchesSeen = 0;
 }
 

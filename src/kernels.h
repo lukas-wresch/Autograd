@@ -376,7 +376,7 @@ inline void Kernels::Softmax_CrossEntropy_Backward(const Tensor4D& logits, Tenso
         {
             // ---- 1. max for numerical stability ----
             float max_val = -std::numeric_limits<float>::infinity();
-            for (size_t i = 1; i < logits.GetRows(); i++)
+            for (size_t i = 0; i < logits.GetRows(); i++)
             {
                 float v = logits.At(b, d, i, 0);
                 if (v > max_val) max_val = v;
@@ -1351,7 +1351,7 @@ inline void Kernels::MaxPool2D_Backward(Tensor4D& dInput, const Tensor4D& Input,
 
 inline void Kernels::BatchNorm_Backward(Tensor4D& dInput, const Tensor4D& Input, const Tensor4D& gradOut, const Tensor4D& mean, const Tensor4D& std)
 {
-    const float eps = 0.001f;
+    const float eps = 0.0001f;
 
     const size_t N = dInput.GetBatches();
 
@@ -1415,7 +1415,7 @@ inline void Kernels::BatchNorm_Backward(Tensor4D& dInput, const Tensor4D& Input,
 
                 for (size_t b = 0; b < N; b++)
                 {
-                    dInput.At(b, d, r, c) = dxmu[b] + dMean / (float)N;
+                    dInput.At(b, d, r, c) += dxmu[b] + dMean / (float)N;
                 }
             }
         }
@@ -1426,7 +1426,7 @@ inline void Kernels::BatchNorm_Backward(Tensor4D& dInput, const Tensor4D& Input,
 
 inline void Kernels::BatchNorm2D_Backward(Tensor4D& dInput, const Tensor4D& Input, const Tensor4D& gradOut, const Tensor4D& mean, const Tensor4D& std)
 {
-    const float eps = 0.001f;
+    const float eps = 0.0001f;
 
     const size_t N =
         dInput.GetBatches() *
@@ -1485,18 +1485,11 @@ inline void Kernels::BatchNorm2D_Backward(Tensor4D& dInput, const Tensor4D& Inpu
             {
                 for (size_t c = 0; c < dInput.GetColumns(); c++)
                 {
-                    float xmu =
-                        Input.At(b, d, r, c) - mu;
+                    float xmu = Input.At(b, d, r, c) - mu;
 
-                    dxmu[idx] =
-                        gradOut.At(b, d, r, c)
-                        * invStd;
+                    dxmu[idx] = gradOut.At(b, d, r, c) * invStd;
 
-                    dxmu[idx] +=
-                        dVar
-                        * 2.0f
-                        * xmu
-                        / (float)N;
+                    dxmu[idx] += dVar * 2.0f * xmu / (float)N;
 
                     idx++;
                 }
@@ -1524,10 +1517,7 @@ inline void Kernels::BatchNorm2D_Backward(Tensor4D& dInput, const Tensor4D& Inpu
             {
                 for (size_t c = 0; c < dInput.GetColumns(); c++)
                 {
-                    dInput.At(b, d, r, c) =
-                        dxmu[idx]
-                        + dMean / (float)N;
-
+                    dInput.At(b, d, r, c) += dxmu[idx] + dMean / (float)N;
                     idx++;
                 }
             }

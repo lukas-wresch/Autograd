@@ -30,6 +30,9 @@ enum class Operator
     CrossEntropy,
     Softmax_CrossEntropy,
 
+    BinaryCrossEntropy,
+    Sigmoid_BinaryCrossEntropy,
+
     Conv2D,
     MaxPool2D,
     Flatten,
@@ -94,6 +97,8 @@ public:
     NodePtr<T> MeanSquaredError(NodePtr<T> Target);
     NodePtr<T> CrossEntropy(NodePtr<T> Target);
     NodePtr<T> Softmax_CrossEntropy(NodePtr<T> Target);
+    NodePtr<T> BinaryCrossEntropy(NodePtr<T> Target);
+    NodePtr<T> Sigmoid_BinaryCrossEntropy(NodePtr<T> Target);
     NodePtr<T> Conv2D(NodePtr<T> Kernel, int Stride = 1, int Padding = 0);
     NodePtr<T> MaxPool2D(int KernelSize, int Stride);
     NodePtr<T> Flatten();
@@ -590,6 +595,32 @@ NodePtr<T> Node<T>::Softmax_CrossEntropy(NodePtr<T> Target)
     auto out = std::make_shared<Node<T>>(this->value.Softmax().CrossEntropy(Target->GetValue()));
 
     out->op = Operator::Softmax_CrossEntropy;
+    out->left  = this->shared_from_this();
+    out->right = Target;
+    return out;
+}
+
+
+
+template<typename T>
+NodePtr<T> Node<T>::BinaryCrossEntropy(NodePtr<T> Target)
+{
+    auto out = std::make_shared<Node<T>>(this->value.BinaryCrossEntropy(Target->GetValue()));
+
+    out->op = Operator::BinaryCrossEntropy;
+    out->left  = this->shared_from_this();
+    out->right = Target;
+    return out;
+}
+
+
+
+template<typename T>
+NodePtr<T> Node<T>::Sigmoid_BinaryCrossEntropy(NodePtr<T> Target)
+{
+    auto out = std::make_shared<Node<T>>(this->value.Sigmoid_BinaryCrossEntropy(Target->GetValue()));
+
+    out->op = Operator::Sigmoid_BinaryCrossEntropy;
     out->left = this->shared_from_this();
     out->right = Target;
     return out;
