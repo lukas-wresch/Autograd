@@ -464,7 +464,7 @@ public:
 			size_t i = 0;
 			for (auto v : vec)
 			{
-				size_t idx = m_Offset + i;
+				size_t idx = m_Offset + col * m_Strides[0];
 				data[idx] = v;
 				i++;
 			}
@@ -482,7 +482,7 @@ public:
 		size_t i = 0;
 		for (auto v : vec)
 		{
-			size_t idx = m_Offset + i;
+			size_t idx = m_Offset + i * m_Strides[0] + col * m_Strides[1];
 			data[idx] = v;
 			i++;
 		}

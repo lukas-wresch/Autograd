@@ -194,10 +194,9 @@ inline void Kernels::MatMul_Forward(Tensor& out, const Tensor& A, const Tensor& 
 
         for (size_t k = 0; k < K; ++k)
         {
-            idx[ndim - 1] = k;
             size_t aOffset = ComputeOffset(idx, aStr);
 
-            idx[ndim - 2] = k;
+            idx[ndim - 2] = i;
             idx[ndim - 1] = j;
             size_t bOffset = ComputeOffset(idx, bStr);
 
@@ -218,25 +217,11 @@ inline void Kernels::MatMul_Forward(Tensor4D& out, const Tensor4D& A, const Tens
     if (A.GetDepth() != B.GetDepth() && A.GetDepth() != 1 && B.GetDepth() != 1)
         throw std::runtime_error("MatMul_Forward() depth mismatch");
 
-    // Scalar case
-    if (B.GetSize() == 1)
-    {
-        //Tensor4D out({ GetBatches(), GetDepth(), GetRows(), rhs.GetColumns() });
-
-        for (size_t b = 0; b < A.GetBatches(); b++)
-            for (size_t d = 0; d < A.GetDepth(); d++)
-                for (size_t i = 0; i < A.GetRows(); i++)
-                    for (size_t j = 0; j < B.GetColumns(); j++)
-                        out.At(b, d, i, j) *= B.Data()[0];
-
-        return;
-    }
-
     if (A.GetColumns() != B.GetRows())
         throw std::runtime_error("MatMul_Forward() matrix dimension mismatch");
 
     size_t outB = std::max(A.GetBatches(), B.GetBatches());
-    size_t outD = std::max(A.GetDepth(), B.GetDepth());
+    size_t outD = std::max(A.GetDepth(),   B.GetDepth());
 
     //Tensor4D out({ outB, outD, A.GetRows(), B.GetColumns() });
 

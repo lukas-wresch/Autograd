@@ -338,7 +338,7 @@ void Node<T>::Backwards()
 
     grad.SetOne();
 
-	for (auto it = order.end() - 1; it != order.begin() - 1; --it)
+	for (auto it = order.rbegin(); it != order.rend(); ++it)
 		(*it)->_Backwards();
 }
 

@@ -474,8 +474,7 @@ TEST(Kernels, MatMul_Forward_GenericPath_NoIndexCorruption)
     for (size_t i = 0; i < M; i++)
         for (size_t j = 0; j < N; j++)
         {
-            EXPECT_NEAR(C.At({ i,j }), expected.At({ i,j }), 1e-5f)
-                << "MatMul generic path corrupted indexing logic";
+            EXPECT_NEAR(C.At({ i,j }), expected.At({ i,j }), 1e-5f) << "MatMul generic path corrupted indexing logic";
         }
 }
 
@@ -488,9 +487,9 @@ TEST(Kernels, MatMul_Forward_BatchIndependence_GenericPath)
     constexpr int N = 2;
     constexpr int batch = 2;
 
-    Tensor A({ M * K, batch });
-    Tensor B({ K * N, batch });
-    Tensor C({ M * N, batch });
+    Tensor A({ batch, M * K });
+    Tensor B({ batch, K * N });
+    Tensor C({ batch, M * N });
 
     // batch 0
     A.SetColumn(0, { 1, 0, 0, 1 });
@@ -510,8 +509,7 @@ TEST(Kernels, MatMul_Forward_BatchIndependence_GenericPath)
         if (std::abs(c0.At({ i, 0 }) - c1.At({ i, 0 })) > 1e-6f)
             identical = false;
 
-    EXPECT_FALSE(identical)
-        << "Batch collapsed in column-based tensor design";
+    EXPECT_FALSE(identical) << "Batch collapsed in column-based tensor design";
 }
 
 
