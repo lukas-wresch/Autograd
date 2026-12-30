@@ -309,7 +309,7 @@ TEST(Kernels, MatMul_Forward_Basic2D)
     b.Data()[2] = 3; b.Data()[3] = 4;
     b.Data()[4] = 5; b.Data()[5] = 6;
 
-    Kernels::MatMul_Forward(out, a, b);
+    Kernels::MatMul_Forward(out.View(), a.View(), b.View());
 
     EXPECT_FLOAT_EQ(out.Data()[0], 22); // 1*1+2*3+3*5
     EXPECT_FLOAT_EQ(out.Data()[1], 28); // 1*2+2*4+3*6

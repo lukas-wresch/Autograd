@@ -1018,7 +1018,7 @@ TEST(Training, MNist)
 
 
 	auto tape = TapeRecorder<Matrix>();
-	SGD<Matrix> sgd(0.01f);
+	SGD<Matrix> sgd(0.003f);
 	const int batch_size = 8;
 
 	{

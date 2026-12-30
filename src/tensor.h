@@ -8,49 +8,13 @@
 #include <iostream>
 #include <iomanip>
 #include "matrix.h"
+#include "tensor_view.h"
 
 
 
 class Tensor
 {
 public:
-	class Storage
-	{
-	public:
-		Storage(size_t Size) : m_Size(Size), m_Data(new float[Size])
-		{
-			std::fill(m_Data, m_Data + m_Size, 0.0f);
-		}
-
-		Storage(size_t Size, const float* Data) : m_Size(Size), m_Data(new float[Size])
-		{
-			std::copy(Data, Data + Size, m_Data);
-		}
-
-		Storage(const std::vector<float>& Data) : m_Size(Data.size()), m_Data(new float[Data.size()])
-		{
-			std::copy(Data.begin(), Data.end(), m_Data);
-		}
-
-		~Storage()
-		{
-			delete[] m_Data;
-			m_Data = nullptr;
-			m_Size = 0;
-		}
-
-		float* SetData() { return m_Data; }
-		const float* GetData() const { return m_Data; }
-
-		size_t GetSize() const { return m_Size; }
-
-	private:
-		size_t m_Size;
-		float* m_Data;
-	};
-
-
-
 	//Tensor(Tensor& T) : m_Storage(new Storage(T.m_Storage->GetSize(), T.m_Storage->GetData())), m_Shape(T.m_Shape), m_Strides(T.m_Strides), m_Offset(T.m_Offset)
 	//{}
 
@@ -161,9 +125,14 @@ public:
 		return b * m_Strides[0] + i * m_Strides[1] + j * m_Strides[2];
 	}
 
-	Tensor View(const std::vector<size_t>& new_shape) const
+	TensorView View() const
 	{
-		return Tensor(m_Storage, new_shape, m_Strides);
+		return TensorView(m_Storage, m_Shape, m_Strides, m_Offset);
+	}
+
+	TensorView View()
+	{
+		return TensorView(m_Storage, m_Shape, m_Strides, m_Offset);
 	}
 
 	Tensor ViewRow(size_t row) const

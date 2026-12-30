@@ -51,13 +51,13 @@ TEST(Tensor, ShapeIsCorrect)
 
 
 
-TEST(Tensor, ViewSharesMemory)
+TEST(Tensor, ReshapeSharesMemory)
 {
     Tensor t({ 2, 3 });
 
     float* original = t.Data();
 
-    Tensor v = t.View({ 6 });
+    Tensor v = t.Reshape({ 6 });
 
     EXPECT_EQ(v.Size(), 6);
 
@@ -71,13 +71,13 @@ TEST(Tensor, ViewSharesMemory)
 
 
 
-TEST(Tensor, ViewDoesNotCopy)
+TEST(Tensor, ReshapeDoesNotCopy)
 {
     Tensor t({ 2, 2 });
 
     t.Data()[0] = 5.0f;
 
-    Tensor v = t.View({ 4 });
+    Tensor v = t.Reshape({ 4 });
 
     EXPECT_FLOAT_EQ(v.Data()[0], 5.0f);
 }
@@ -100,11 +100,11 @@ TEST(Tensor, StridesAreCorrectForRowMajor)
 
 
 
-TEST(Tensor, ViewChangesShapeOnly)
+TEST(Tensor, ReshapeChangesShapeOnly)
 {
     Tensor t({ 2, 3 });
 
-    Tensor v = t.View({ 3, 2 });
+    Tensor v = t.Reshape({ 3, 2 });
 
     EXPECT_EQ(v.Shape()[0], 3);
     EXPECT_EQ(v.Shape()[1], 2);
@@ -115,11 +115,11 @@ TEST(Tensor, ViewChangesShapeOnly)
 
 
 
-TEST(Tensor, ViewModifiesOriginal)
+TEST(Tensor, ReshapeModifiesOriginal)
 {
     Tensor t({ 2, 2 });
 
-    Tensor v = t.View({ 4 });
+    Tensor v = t.Reshape({ 4 });
 
     v.Data()[2] = 99.0f;
 

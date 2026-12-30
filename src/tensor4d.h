@@ -8,49 +8,13 @@
 #include <iostream>
 #include <iomanip>
 #include "matrix.h"
+#include "tensor_view.h"
 
 
 
 class Tensor4D
 {
 public:
-	class Storage
-	{
-	public:
-		Storage(size_t Size) : m_Size(Size), m_Data(new float[Size])
-		{
-			std::fill(m_Data, m_Data + m_Size, 0.0f);
-		}
-
-		Storage(size_t Size, const float* Data) : m_Size(Size), m_Data(new float[Size])
-		{
-			std::copy(Data, Data + Size, m_Data);
-		}
-
-		Storage(const std::vector<float>& Data) : m_Size(Data.size()), m_Data(new float[Data.size()])
-		{
-			std::copy(Data.begin(), Data.end(), m_Data);
-		}
-
-		~Storage()
-		{
-			delete[] m_Data;
-			m_Data = nullptr;
-			m_Size = 0;
-		}
-
-		float* SetData() { return m_Data; }
-		const float* GetData() const { return m_Data; }
-
-		size_t GetSize() const { return m_Size; }
-
-	private:
-		size_t m_Size;
-		float* m_Data;
-	};
-
-
-
 	struct Shape
 	{
 		Shape() = default;
@@ -334,10 +298,12 @@ public:
 		return out;
 	}
 
-	/*Tensor4D View(const std::vector<size_t>& new_shape) const
+	TensorView View() const
 	{
-		return Tensor4D(m_Storage, new_shape);
-	}*/
+		std::vector<size_t> shape( std::begin(m_Shape.size),   std::end(m_Shape.size));
+		std::vector<size_t> stride(std::begin(m_Shape.stride), std::end(m_Shape.stride));
+		return TensorView(m_Storage.get(), shape, stride, m_Offset);
+	}
 
 	Tensor4D ViewBatch(size_t batch) const
 	{

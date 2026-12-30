@@ -2,6 +2,7 @@
 #include <stdexcept>
 #include "tensor4d.h"
 #include "tensor.h"
+#include "tensor_view.h"
 #include "thread_pool.h"
 
 
@@ -12,6 +13,7 @@ public:
 	static void Multiply_Forward( Tensor& out, const Tensor& left, const Tensor& right);	
 
     static void MatMul_Forward(Tensor& out, const Tensor& left, const Tensor& right);
+    static void MatMul_Forward(TensorView out, const TensorView left, const TensorView right);
     static void MatMul_Forward(Tensor4D& out, const Tensor4D& left, const Tensor4D& right);
     
     static inline void MatMul_Backward_A(Tensor& gradA, const Tensor& dOut, const Tensor& B);
@@ -144,6 +146,115 @@ inline void Kernels::MatMul_Forward(Tensor& out, const Tensor& A, const Tensor& 
                (bStr[1] == 1 && bStr[0] == N) &&
                (oStr[1] == 1 && oStr[0] == N);
     };
+
+    if (isContiguous2D())
+    {
+        // =========================
+        // FAST PATH (2D contiguous)
+        // =========================
+
+        for (size_t i = 0; i < M; ++i)
+        {
+            const float* aRow = aData + i * K;
+            float* oRow = oData + i * N;
+
+            std::fill(oRow, oRow + N, 0.0f);
+
+            for (size_t k = 0; k < K; ++k)
+            {
+                float aVal = aRow[k];
+                const float* bRow = bData + k * N;
+
+                for (size_t j = 0; j < N; ++j)
+                {
+                    oRow[j] += aVal * bRow[j];
+                }
+            }
+        }
+
+        return;
+    }
+
+    // =========================
+    // GENERIC PATH (N-D tensors)
+    // =========================
+
+    std::vector<size_t> idx(ndim);
+
+    size_t total = out.Size();
+
+    for (size_t linear = 0; linear < total; ++linear)
+    {
+        DecodeIndex(linear, oshape, idx);
+
+        size_t outOffset = ComputeOffset(idx, oStr);
+
+        const size_t i = idx[ndim - 2];
+        const size_t j = idx[ndim - 1];
+
+        float sum = 0.0f;
+
+        for (size_t k = 0; k < K; ++k)
+        {
+            idx[ndim - 2] = i;
+            idx[ndim - 1] = k;
+            size_t aOffset = ComputeOffset(idx, aStr);
+
+            idx[ndim - 2] = k;
+            idx[ndim - 1] = j;
+            size_t bOffset = ComputeOffset(idx, bStr);
+
+            sum += aData[aOffset] * bData[bOffset];
+        }
+
+        oData[outOffset] = sum;
+    }
+}
+
+
+
+inline void Kernels::MatMul_Forward(TensorView out, const TensorView A, const TensorView B)
+{
+    const auto& ashape = A.Shape();
+    const auto& bshape = B.Shape();
+    const auto& oshape = out.Shape();
+
+    const size_t ndim = ashape.size();
+
+    if (ndim < 2 || bshape.size() != ndim)
+        throw std::runtime_error("MatMul invalid dimensions");
+
+    size_t M = ashape[ndim - 2];
+    size_t K = ashape[ndim - 1];
+    size_t K2 = bshape[ndim - 2];
+    size_t N = bshape[ndim - 1];
+
+    if (K != K2)
+        throw std::runtime_error("K mismatch");
+
+    std::vector<size_t> expected = ashape;
+    expected[ndim - 1] = N;
+
+    if (oshape != expected)
+        throw std::runtime_error("Shape mismatch");
+
+    const float* aData = A.Data();
+    const float* bData = B.Data();
+    float* oData = out.Data();
+
+    const auto& aStr = A.Strides();
+    const auto& bStr = B.Strides();
+    const auto& oStr = out.Strides();
+
+    auto isContiguous2D = [&]()
+        {
+            if (ndim != 2) return false;
+
+            // classic row-major check
+            return (aStr[1] == 1 && aStr[0] == K) &&
+                (bStr[1] == 1 && bStr[0] == N) &&
+                (oStr[1] == 1 && oStr[0] == N);
+        };
 
     if (isContiguous2D())
     {

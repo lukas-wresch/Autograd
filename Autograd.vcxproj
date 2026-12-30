@@ -153,6 +153,7 @@
     <ClInclude Include="src\tape.h" />
     <ClInclude Include="src\tensor.h" />
     <ClInclude Include="src\tensor4d.h" />
+    <ClInclude Include="src\tensor_view.h" />
     <ClInclude Include="src\thread_pool.h" />
     <ClInclude Include="src\vector.h" />
     <ClInclude Include="trainer.h" />
