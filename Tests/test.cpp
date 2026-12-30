@@ -3262,7 +3262,7 @@ TEST(TapeRecorder, XOR_Tensor4D_Flatten)
 	*input = xs->GetValue();
 	*label = labels->GetValue();
 
-	for (size_t epoch = 0; epoch < 350; epoch++)
+	for (size_t epoch = 0; epoch < 400; epoch++)
 	{
 		epoch_loss = 0.0f;
 

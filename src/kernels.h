@@ -194,9 +194,11 @@ inline void Kernels::MatMul_Forward(Tensor& out, const Tensor& A, const Tensor& 
 
         for (size_t k = 0; k < K; ++k)
         {
+            idx[ndim - 2] = i;
+            idx[ndim - 1] = k;
             size_t aOffset = ComputeOffset(idx, aStr);
 
-            idx[ndim - 2] = i;
+            idx[ndim - 2] = k;
             idx[ndim - 1] = j;
             size_t bOffset = ComputeOffset(idx, bStr);
 
@@ -387,7 +389,7 @@ inline void Kernels::Softmax_CrossEntropy_Backward(const Tensor4D& logits, Tenso
             {
                 const int target = (int)targets.At(b, d, 0, 0);
 
-                float og = outer.At(0, 0, 0, 0);
+                float og = outer.At(0, 0, 0, 0) / (float)B;
 
                 for (size_t i = 0; i < logits.GetRows(); i++)
                 {
@@ -401,7 +403,7 @@ inline void Kernels::Softmax_CrossEntropy_Backward(const Tensor4D& logits, Tenso
                 if (targets.GetRows() != logits.GetRows())
                     throw std::runtime_error("Softmax_CrossEntropy_Backward one-hot target size mismatch");
 
-                float og = outer.At(0, 0, 0, 0);
+                float og = outer.At(0, 0, 0, 0) / (float)B;
 
                 for (size_t i = 0; i < logits.GetRows(); i++)
                 {

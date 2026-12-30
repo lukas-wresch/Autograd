@@ -456,9 +456,9 @@ TEST(Kernels, MatMul_Forward_GenericPath_NoIndexCorruption)
     B.SetColumn(1, { 0, 1, 0 });
 
     // Force generic path by breaking contiguity assumption
-    A = A.Reshape({ M, K, 1 }); // or any trick that disables fast path
-    B = B.Reshape({ K, N, 1 });
-    C = Tensor({ M, N, 1 });
+    A = A.Reshape({ 1, M, K }); // or any trick that disables fast path
+    B = B.Reshape({ 1, K, N });
+    C = Tensor({ 1, M, N });
 
     Kernels::MatMul_Forward(C, A, B);
 
@@ -474,7 +474,7 @@ TEST(Kernels, MatMul_Forward_GenericPath_NoIndexCorruption)
     for (size_t i = 0; i < M; i++)
         for (size_t j = 0; j < N; j++)
         {
-            EXPECT_NEAR(C.At({ i,j }), expected.At({ i,j }), 1e-5f) << "MatMul generic path corrupted indexing logic";
+            EXPECT_NEAR(C.At({ 0,i,j }), expected.At({ i,j }), 1e-5f) << "MatMul generic path corrupted indexing logic";
         }
 }
 
@@ -492,24 +492,56 @@ TEST(Kernels, MatMul_Forward_BatchIndependence_GenericPath)
     Tensor C({ batch, M * N });
 
     // batch 0
-    A.SetColumn(0, { 1, 0, 0, 1 });
-    B.SetColumn(0, { 1, 2, 3, 4 });
+    A.SetRow(0, { 1, 0, 0, 1 });
+    B.SetRow(0, { 1, 2, 3, 4 });
 
     // batch 1 (different)
-    A.SetColumn(1, { 2, 0, 0, 2 });
-    B.SetColumn(1, { 5, 6, 7, 8 });
+    A.SetRow(1, { 2, 0, 0, 2 });
+    B.SetRow(1, { 5, 6, 7, 8 });
+
+    A = A.Reshape({ batch, M, K });
+    B = B.Reshape({ batch, K, N });
+    C = C.Reshape({ batch, M, N });
 
     Kernels::MatMul_Forward(C, A, B);
 
-    auto c0 = C.ViewColumn(0);
-    auto c1 = C.ViewColumn(1);
+    const float expected[] = { 1, 2, 3, 4, 10, 12, 14, 16 };
+    for (size_t i = 0; i < batch * M * N; i++)
+        EXPECT_NEAR(C.Data()[i], expected[i], 0.00001f) << "Batch collapsed";
+}
 
-    bool identical = true;
-    for (size_t i = 0; i < M * N; i++)
-        if (std::abs(c0.At({ i, 0 }) - c1.At({ i, 0 })) > 1e-6f)
-            identical = false;
 
-    EXPECT_FALSE(identical) << "Batch collapsed in column-based tensor design";
+
+TEST(Kernels, MatMul_Forward_GenericPath_Batched3D)
+{
+    Tensor A({ 2, 2, 3 },
+    {
+        1, 2, 3,
+        4, 5, 6,
+
+        1, 0, 0,
+        0, 1, 0
+    });
+
+    Tensor B({ 2, 3, 2 },
+    {
+        1, 2,
+        3, 4,
+        5, 6,
+
+         7,  8,
+         9, 10,
+        11, 12
+    });
+
+	Tensor C({ 2, 2, 2 });
+
+    Kernels::MatMul_Forward(C, A, B);
+
+    const float expected[] = { 22, 28, 49, 64, 7, 8, 9, 10 };
+
+	for (size_t i = 0; i < C.Size(); i++)
+		EXPECT_NEAR(C.Data()[i], expected[i], 1e-5f) << "Generic path batched 3D failed";
 }
 
 
@@ -587,10 +619,7 @@ TEST(Kernels, Multiply_Forward_InvalidBroadcast)
     Tensor b({ 2, 2 });
     Tensor out({ 2, 3 });
 
-    EXPECT_THROW(
-        Kernels::Multiply_Forward(out, a, b),
-        std::runtime_error
-    );
+    EXPECT_THROW(Kernels::Multiply_Forward(out, a, b), std::runtime_error);
 }
 
 
@@ -624,10 +653,7 @@ TEST(Kernels, MatMul_Forward_ShapeMismatch)
     Tensor b({ 4, 2 });
     Tensor out({ 2, 2 });
 
-    EXPECT_THROW(
-        Kernels::MatMul_Forward(out, a, b),
-        std::runtime_error
-    );
+    EXPECT_THROW(Kernels::MatMul_Forward(out, a, b), std::runtime_error);
 }
 
 
@@ -945,8 +971,7 @@ TEST(Kernels, MatMul_Backward_A_MatrixVsTensor_Hard)
                 float actual = gradA_t.At({ i, k });
 
                 ASSERT_TRUE(std::isfinite(actual));
-                EXPECT_NEAR(actual, expected, 1e-4)
-                    << "Mismatch A at run " << r << " (" << i << "," << k << ")";
+                EXPECT_NEAR(actual, expected, 1e-4) << "Mismatch A at run " << r << " (" << i << "," << k << ")";
             }
     }
 }
@@ -995,8 +1020,7 @@ TEST(Kernels, MatMul_Backward_B_MatrixVsTensor_Hard)
                 float actual = gradB_t.At({ k, j });
 
                 ASSERT_TRUE(std::isfinite(actual));
-                EXPECT_NEAR(actual, expected, 1e-4)
-                    << "Mismatch B at run " << r << " (" << k << "," << j << ")";
+                EXPECT_NEAR(actual, expected, 1e-4) << "Mismatch B at run " << r << " (" << k << "," << j << ")";
             }
     }
 }
@@ -1304,7 +1328,7 @@ TEST(Kernels, BatchNorm_Backward_Numerical)
     Tensor4D dOut(out.GetShape());
     dOut.SetOne(); // Loss = Sum(output)
 
-    Tensor4D analytic = input.Clone();
+    Tensor4D analytic(input.GetShape());
     Kernels::BatchNorm_Backward(analytic, input, dOut, mean, std);
 
     //-----------------------------------
@@ -1376,7 +1400,7 @@ TEST(Kernels, BatchNorm2D_Backward_Numerical)
         Tensor4D dOut(out.GetShape());
         dOut.SetOne(); // Loss = Sum(output)
 
-        Tensor4D analytic = input.Clone();
+        Tensor4D analytic(input.GetShape());
 
         Kernels::BatchNorm2D_Backward(analytic, input, dOut, mean, std);
 

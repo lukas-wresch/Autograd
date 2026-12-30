@@ -441,7 +441,7 @@ public:
 		for (size_t col = 0; col < cols; col++)
 		{
 			size_t idx = m_Offset + row * m_Strides[0] + col * m_Strides[1];
-			data[idx] = *(vec.begin() + row);
+			data[idx] = *(vec.begin() + col);
 		}
 	}
 
