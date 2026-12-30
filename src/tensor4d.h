@@ -1011,6 +1011,7 @@ public:
 
 		Tensor4D grad(GetShape());
 
+		const float eps = 0.0001f;
 		float N = (float)(GetBatches() * GetRows() * GetColumns());
 
 		for (size_t b = 0; b < GetBatches(); b++)
@@ -1019,7 +1020,9 @@ public:
 				{
 					float p = At(b, 0, r, c);
 					float t = Target.At(b, 0, r, c);
-					grad.At(b, 0, r, c) = (p - t) / N;
+
+					float denom = std::max(p * (1.0f - p), eps * (1.0f - eps));
+					grad.At(b, 0, r, c) = (p - t) / (denom * N);
 				}
 		return grad;
 	}
@@ -1521,7 +1524,7 @@ inline Tensor4D Tensor4D::operator%(const Tensor4D& rhs) const
 			for (size_t d = 0; d < GetDepth(); d++)
 				for (size_t i = 0; i < GetRows(); i++)
 					for (size_t j = 0; j < rhs.GetColumns(); j++)
-						out.At(b, d, i, j) *= rhs.Data()[0];
+						out.At(b, d, i, j) = At(b, d, i, j) * rhs.Data()[0];
 
 		return out;
 	}

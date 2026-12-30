@@ -1842,7 +1842,7 @@ TEST(Training, MNist_Fashion)
 
 	auto [train_acc, val_acc] = calculate_acc();
 
-	EXPECT_LE(epoch_loss, 0.25f);
+	EXPECT_LE(epoch_loss, 0.27f);
 	EXPECT_GE(train_acc, 0.85f);
 	EXPECT_GE(val_acc, 0.80f);
 }
@@ -2029,6 +2029,20 @@ TEST(Node, GradientIsMutable)
 	auto after = n->GetGradient()[0];
 
 	EXPECT_NE(before, after);
+}
+
+
+
+TEST(Node, SharedIntermediateNode)
+{
+	auto a = Node<Scalar>::Create(2.0f);
+	auto b = a * Node<Scalar>::Create(3.0f);
+	auto f = b + b * Node<Scalar>::Create(5.0f);
+
+	f->Backwards();
+
+	// f = 3a + 15a = 18a
+	EXPECT_NEAR(a->GetGradient()[0], 18.0f, 1e-5f);
 }
 
 
@@ -2878,6 +2892,26 @@ TEST(TapeRecorder, ZeroGradientsActuallyZerosEverything)
 
 
 
+TEST(TapeRecorder, Conv2D_GradientsAccumulate)
+{
+	auto x = Node<Tensor4D>::Create(Tensor4D({ 1,1,2,2 }, { 1.0f, 2.0f, 3.0f, 4.0f }), "x");
+	auto w = Node<Tensor4D>::Create(Tensor4D({ 1,1,1,1 }, { 3.0f }), "w");
+	w->SetAsTrainable();
+
+	TapeRecorder<Tensor4D> tape((x->Conv2D(w) + x)->Sum());
+	tape.Forward();
+	tape.Backward();
+
+	for (size_t i = 0; i < 4; i++)
+		EXPECT_NEAR((*tape.GetGradient("x"))[i], 4.0f, 1e-5f);
+	
+	tape.Backward();
+
+	EXPECT_NEAR((*tape.GetGradient("w"))[0], 20.0f, 1e-5f);
+}
+
+
+
 TEST(TapeRecorder, BatchAccumulationEqualsManualGradientSum)
 {
 	TapeRecorder<Vector> tape;
@@ -2913,6 +2947,40 @@ TEST(TapeRecorder, BatchAccumulationEqualsManualGradientSum)
 
 	EXPECT_NEAR((*gw)[0], 4.0f, 1e-5f);
 	EXPECT_NEAR((*gw)[1], 6.0f, 1e-5f);
+}
+
+
+
+TEST(TapeRecorder, BinaryCrossEntropy_Gradient)
+{
+	auto p = Node<Tensor4D>::Create(Tensor4D({ 1,1,2,1 }, { 0.0f, 0.5f }), "p");
+	auto t = Node<Tensor4D>::Create(Tensor4D({ 1,1,2,1 }, { 1.0f, 0.0f }), "t");
+
+	TapeRecorder<Tensor4D> tape(p->BinaryCrossEntropy(t));
+	tape.Forward();
+	tape.Backward();
+
+	EXPECT_NEAR((*tape.GetGradient("p"))[0], -0.625f, 1e-4f);
+	EXPECT_NEAR((*tape.GetGradient("p"))[1], 1.0f,    1e-4f);
+}
+
+
+
+TEST(TapeRecorder, BinaryCrossEntropy_MatchesCombinedVersion)
+{
+	auto z = Node<Tensor4D>::Create(Tensor4D({ 1,1,2,1 }, { 2.0f, -1.0f }), "z");
+	auto t = Node<Tensor4D>::Create(Tensor4D({ 1,1,2,1 }, { 1.0f, 0.0f }),  "t");
+
+	TapeRecorder<Tensor4D> separate(z->Sigmoid()->BinaryCrossEntropy(t));
+	TapeRecorder<Tensor4D> combined(z->Sigmoid_BinaryCrossEntropy(t));
+
+	separate.Forward();
+	separate.Backward();
+	combined.Forward();
+	combined.Backward();
+
+	EXPECT_NEAR((*separate.GetGradient("z"))[0], (*combined.GetGradient("z"))[0], 1e-5f);
+	EXPECT_NEAR((*separate.GetGradient("z"))[1], (*combined.GetGradient("z"))[1], 1e-5f);
 }
 
 

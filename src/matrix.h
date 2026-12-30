@@ -323,7 +323,7 @@ public:
 		Matrix result(m_Rows, m_Columns);
 
 		for (size_t i = 0; i < m_Rows * m_Columns; i++)
-			result.m_pValues[i] = m_pValues[i] + other.m_pValues[0];
+			result.m_pValues[i] = m_pValues[i] + other.m_pValues[i];
 
 		return result;
 	}

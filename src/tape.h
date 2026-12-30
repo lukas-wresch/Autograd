@@ -1364,6 +1364,21 @@ inline void TapeRecorder<T>::SaveToFile(const std::string& filename) const
         file.write((char*)&len, sizeof(len));
         file.write(label.data(), len);
     }
+
+	uint8_t calibarated = m_IsCalibrated ? 1 : 0;
+	file.write((char*)&calibarated, sizeof(calibarated));
+
+	if (m_IsCalibrated)
+	{
+        for (auto& e : tape)
+        {
+			if (e.op == Operator::BatchNorm || e.op == Operator::BatchNorm2D)
+			{
+				values[e.b].Save(file);
+				values[e.c].Save(file);
+			}
+        }
+	}
 }
 
 
@@ -1418,6 +1433,18 @@ inline bool TapeRecorder<T>::LoadFromFile(const std::string& filename)
         grads[i] = values[i].Clone();
     }
 
+    for (auto& e : tape)
+    {
+        if (e.op != Operator::Reshape)
+            continue;
+
+        auto shape = values[e.out].GetShape();
+        e.outB = shape[0];
+        e.outC = shape[1];
+        e.outH = shape[2];
+        e.outW = shape[3];
+    }
+
 
     size_t label_to_id_count;
     file.read((char*)&label_to_id_count, sizeof(label_to_id_count));
@@ -1456,6 +1483,22 @@ inline bool TapeRecorder<T>::LoadFromFile(const std::string& filename)
         file.read(label.data(), len);
 
         id_to_label[id] = std::move(label);
+    }
+
+	uint8_t calibrated = 0;
+	file.read((char*)&calibrated, sizeof(calibrated));
+	m_IsCalibrated = calibrated == 1;
+
+    if (m_IsCalibrated)
+    {
+		for (auto& e : tape)
+		{
+			if (e.op == Operator::BatchNorm || e.op == Operator::BatchNorm2D)
+			{
+                values[e.b] = Tensor4D(values[e.b].GetShape(), file);
+                values[e.c] = Tensor4D(values[e.c].GetShape(), file);
+			}
+		}
     }
 
     return true;

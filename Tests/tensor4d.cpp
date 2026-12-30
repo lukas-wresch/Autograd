@@ -316,6 +316,16 @@ TEST(Tensor4D, Tensor4DMultiplication3)
 
 
 
+TEST(Tensor4D, MatrixMultiplication_SingleElement)
+{
+	auto result = Tensor4D({ 2,1 }, { 3.0f, 4.0f }) % Tensor4D({ 1,1 }, { 2.0f });
+
+    EXPECT_NEAR(result[0], 6.0f, 1e-5f);
+    EXPECT_NEAR(result[1], 8.0f, 1e-5f);
+}
+
+
+
 TEST(Tensor4D, MatrixMultiplicationBatch)
 {
     // Shape: [2, 2] interpretiert als Batch = 2 Matrizen à 2x2

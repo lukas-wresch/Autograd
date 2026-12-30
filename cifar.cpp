@@ -150,7 +150,7 @@ Tensor4D Cifar::GetTrainImageTensor(size_t Index)
 
 Tensor4D Cifar::GetValidationImageTensor(size_t Index)
 {
-    if (Index >= m_TrainNumImages)
+    if (Index >= m_ValidNumImages)
         throw std::runtime_error("Cifar: Index out of range");
 
     Tensor4D t({ 1, 3, 32, 32 });

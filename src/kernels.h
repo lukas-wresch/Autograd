@@ -953,9 +953,6 @@ inline void Kernels::Conv2D_Backward(Tensor4D& dInput, Tensor4D& dKernel, const 
     if (Kernel.GetShape()[2] == 0 || Kernel.GetShape()[3] == 0)
         throw std::runtime_error("Conv2D_Backward(): Invalid kernel size");
 
-    dInput.SetZero();
-    dKernel.SetZero();
-
     const size_t N = Input.GetShape()[0];
     const size_t Cin = Input.GetShape()[1];
     const size_t H = Input.GetShape()[2];
@@ -1065,9 +1062,6 @@ inline void Kernels::Conv2D_Backward(
 
     if (Kernel.GetShape()[0] != dOut.GetShape()[1])
         throw std::runtime_error("Conv2D_Backward(): Kernel out_channels != dOut channels");
-
-    dInput.SetZero();
-    dKernel.SetZero();
 
     const size_t N = Input.GetShape()[0];
     const size_t Cin = Input.GetShape()[1];
@@ -1312,8 +1306,6 @@ inline Tensor4D Kernels::MaxPool2D_Forward(const Tensor4D& Input, int KernelSize
 
 inline void Kernels::MaxPool2D_Backward(Tensor4D& dInput, const Tensor4D& Input, const Tensor4D& dOut, const Tensor4D& ArgMax, int KernelSize, int Stride)
 {
-    dInput.SetZero();
-
     const size_t N = Input.GetShape()[0];
     const size_t C = Input.GetShape()[1];
     const size_t H = Input.GetShape()[2];

@@ -160,26 +160,38 @@ public:
 
 
 //private:
-    void _Backwards(std::unordered_set<Node<T>*>& Visited) const;
-    void _ZeroGrads();
+	void _TopoSort(std::vector<Node<T>*>& Order, std::unordered_set<Node<T>*>& Visited);
+    void _Backwards() const;
     void _CollectParams(std::vector<NodePtr<T>>& out, std::unordered_set<NodePtr<T>>& visited);
 };
 
 
 
 template<typename T>
-void Node<T>::_Backwards(std::unordered_set<Node<T>*>& Visited) const
+void Node<T>::_TopoSort(std::vector<Node<T>*>& Order, std::unordered_set<Node<T>*>& Visited)
 {
-    if (Visited.find(const_cast<Node<T>*>(this)) != Visited.end())
-        return;
+	if (!Visited.insert(this).second)
+		return;
 
-    Visited.insert(const_cast<Node<T>*>(this));
+    if (left)
+        left->_TopoSort(Order, Visited);
+    if (right)
+        right->_TopoSort(Order, Visited);
+    for (const auto& input : inputs)
+		input->_TopoSort(Order, Visited);
 
-    if (op == Operator::Undefined)
-        return;
+    Order.push_back(this);
+}
 
+
+
+template<typename T>
+void Node<T>::_Backwards() const
+{
     switch (op)
     {
+    case Operator::Undefined:
+        break;
     case Operator::Add:
         left->grad  += grad;
         right->grad += grad;
@@ -309,28 +321,6 @@ void Node<T>::_Backwards(std::unordered_set<Node<T>*>& Visited) const
         throw std::runtime_error("Unsupported Operation");
         break;
     }
-
-    if (left)
-        left->_Backwards(Visited);
-    if (right)
-        right->_Backwards(Visited);
-    for (const auto& input : inputs)
-		input->_Backwards(Visited);
-}
-
-
-
-template<typename T>
-void Node<T>::_ZeroGrads()
-{
-    grad.SetZero();
-
-    if (left)
-        left->_ZeroGrads();
-    if (right)
-        right->_ZeroGrads();
-    for (const auto& input : inputs)
-		input->_ZeroGrads();
 }
 
 
@@ -338,10 +328,18 @@ void Node<T>::_ZeroGrads()
 template<typename T>
 void Node<T>::Backwards()
 {
-    _ZeroGrads();
-    grad.SetOne();
+    std::vector<Node<T>*> order;
     std::unordered_set<Node<T>*> visited;
-    _Backwards(visited);
+
+	_TopoSort(order, visited);
+    
+	for (auto node : order)
+		node->grad.SetZero();
+
+    grad.SetOne();
+
+	for (auto it = order.end() - 1; it != order.begin() - 1; --it)
+		(*it)->_Backwards();
 }
 
 
