@@ -10,11 +10,12 @@
 class Kernels
 {
 public:
-	static void Multiply_Forward( Tensor& out, const Tensor& left, const Tensor& right);	
+	//static void Multiply_Forward(Tensor& out, const Tensor& left, const Tensor& right);
+    static void Multiply_Forward(TensorView out, const TensorView& left, const TensorView& right);
 
-    static void MatMul_Forward(Tensor& out, const Tensor& left, const Tensor& right);
-    static void MatMul_Forward(TensorView out, const TensorView left, const TensorView right);
-    static void MatMul_Forward(Tensor4D& out, const Tensor4D& left, const Tensor4D& right);
+    //static void MatMul_Forward(Tensor& out, const Tensor& left, const Tensor& right);
+    static void MatMul_Forward(TensorView out, const TensorView& left, const TensorView& right);
+    //static void MatMul_Forward(Tensor4D& out, const Tensor4D& left, const Tensor4D& right);
     
     static inline void MatMul_Backward_A(Tensor& gradA, const Tensor& dOut, const Tensor& B);
     static inline void MatMul_Backward_B(Tensor& gradB, const Tensor& A, const Tensor& dOut);
@@ -67,7 +68,7 @@ inline static size_t ComputeOffset(const std::vector<size_t>& idx, const std::ve
 
 
 
-inline void Kernels::Multiply_Forward(Tensor& out, const Tensor& a, const Tensor& b)
+inline void Kernels::Multiply_Forward(TensorView out, const TensorView& a, const TensorView& b)
 {
     if (!IsBroadcastCompatible(a.Shape(), b.Shape()))
         throw std::runtime_error("Kernels::Multiply_Forward() Broadcast mismatch");
@@ -104,7 +105,7 @@ inline void Kernels::Multiply_Forward(Tensor& out, const Tensor& a, const Tensor
 
 
 
-inline void Kernels::MatMul_Forward(Tensor& out, const Tensor& A, const Tensor& B)
+/*inline void Kernels::MatMul_Forward(Tensor& out, const Tensor& A, const Tensor& B)
 {
     const auto& ashape = A.Shape();
     const auto& bshape = B.Shape();
@@ -209,11 +210,11 @@ inline void Kernels::MatMul_Forward(Tensor& out, const Tensor& A, const Tensor& 
 
         oData[outOffset] = sum;
     }
-}
+}*/
 
 
 
-inline void Kernels::MatMul_Forward(TensorView out, const TensorView A, const TensorView B)
+inline void Kernels::MatMul_Forward(TensorView out, const TensorView& A, const TensorView& B)
 {
     const auto& ashape = A.Shape();
     const auto& bshape = B.Shape();
@@ -322,7 +323,7 @@ inline void Kernels::MatMul_Forward(TensorView out, const TensorView A, const Te
 
 
 
-inline void Kernels::MatMul_Forward(Tensor4D& out, const Tensor4D& A, const Tensor4D& B)
+/*inline void Kernels::MatMul_Forward(Tensor4D& out, const Tensor4D& A, const Tensor4D& B)
 {
     if (A.GetBatches() != B.GetBatches() && A.GetBatches() != 1 && B.GetBatches() != 1)
         throw std::runtime_error("MatMul_Forward() batch mismatch");
@@ -360,7 +361,7 @@ inline void Kernels::MatMul_Forward(Tensor4D& out, const Tensor4D& A, const Tens
                 }
         }
     }
-}
+}*/
 
 
 

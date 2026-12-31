@@ -105,6 +105,23 @@ public:
 		}
 	}
 
+	std::vector<size_t> BroadcastStrides(const std::vector<size_t>& outShape) const
+	{
+		std::vector<size_t> result(outShape.size(), 0);
+
+		size_t ndimDiff = outShape.size() - m_Shape.size();
+
+		for (size_t i = 0; i < m_Shape.size(); i++)
+		{
+			if (m_Shape[i] == 1)
+				result[i + ndimDiff] = 0;
+			else
+				result[i + ndimDiff] = m_Strides[i];
+		}
+
+		return result;
+	}
+
 	void Reshape(const std::vector<size_t>& NewShape)
 	{
 		size_t newSize = 1;

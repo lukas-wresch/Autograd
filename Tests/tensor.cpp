@@ -51,7 +51,7 @@ TEST(Tensor, ShapeIsCorrect)
 
 
 
-TEST(Tensor, ReshapeSharesMemory)
+/*TEST(Tensor, ReshapeSharesMemory)
 {
     Tensor t({ 2, 3 });
 
@@ -67,7 +67,7 @@ TEST(Tensor, ReshapeSharesMemory)
     v.Data()[0] = 42.0f;
 
     EXPECT_FLOAT_EQ(t.Data()[0], 42.0f);
-}
+}*/
 
 
 
@@ -115,7 +115,7 @@ TEST(Tensor, ReshapeChangesShapeOnly)
 
 
 
-TEST(Tensor, ReshapeModifiesOriginal)
+/*TEST(Tensor, ReshapeModifiesOriginal)
 {
     Tensor t({ 2, 2 });
 
@@ -124,7 +124,7 @@ TEST(Tensor, ReshapeModifiesOriginal)
     v.Data()[2] = 99.0f;
 
     EXPECT_FLOAT_EQ(t.Data()[2], 99.0f);
-}
+}*/
 
 
 

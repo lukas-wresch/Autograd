@@ -474,13 +474,13 @@ void TapeRecorder<T>::Forward()
             break;
         case Operator::Multiply:
             if constexpr (std::is_same_v<T, Tensor>)
-                Kernels::MatMul_Forward(values[entry.out], values[entry.a], values[entry.b]);
+                Kernels::MatMul_Forward(values[entry.out].View(), values[entry.a].View(), values[entry.b].View());
             else if constexpr (std::is_same_v<T, Tensor4D>)
             {
                 //values[entry.a].Print();
                 //values[entry.b].Print();
                 //values[entry.out] = values[entry.a] % values[entry.b];
-                Kernels::MatMul_Forward(values[entry.out], values[entry.a], values[entry.b]);
+                Kernels::MatMul_Forward(values[entry.out].View(), values[entry.a].View(), values[entry.b].View());
                 //values[entry.out].Print();
             }
             else
@@ -500,14 +500,9 @@ void TapeRecorder<T>::Forward()
             break;
         case Operator::ElementwiseMul:
             if constexpr (std::is_same_v<T, Tensor>)
-                Kernels::Multiply_Forward(values[entry.out], values[entry.a], values[entry.b]);
+                Kernels::Multiply_Forward(values[entry.out].View(), values[entry.a].View(), values[entry.b].View());
             else if constexpr (std::is_same_v<T, Tensor4D>)
-            {
-                //values[entry.a].Print();
-                //values[entry.b].Print();
-                values[entry.out] = values[entry.a] * values[entry.b];
-                //values[entry.out].Print();
-            }
+                Kernels::Multiply_Forward(values[entry.out].View(), values[entry.a].View(), values[entry.b].View());
             else
                 values[entry.out] = values[entry.a].ElementwiseMul(values[entry.b]);
             break;

@@ -15,7 +15,7 @@ TEST(Kernels, Multiply_Forward_Basic)
     b.Data()[0] = 2; b.Data()[1] = 3;
     b.Data()[2] = 4; b.Data()[3] = 5;
 
-    Kernels::Multiply_Forward(out, a, b);
+    Kernels::Multiply_Forward(out.View(), a.View(), b.View());
 
     EXPECT_FLOAT_EQ(out.Data()[0], 2);
     EXPECT_FLOAT_EQ(out.Data()[1], 6);
@@ -35,7 +35,7 @@ TEST(Kernels, Multiply_Forward_ScalarBroadcast)
 
     b.Data()[0] = 10;
 
-    Kernels::Multiply_Forward(out, a, b);
+    Kernels::Multiply_Forward(out.View(), a.View(), b.View());
 
     EXPECT_FLOAT_EQ(out.Data()[0], 10);
     EXPECT_FLOAT_EQ(out.Data()[1], 20);
@@ -62,7 +62,7 @@ TEST(Kernels, Multiply_Forward_VectorBroadcast)
     b.Data()[1] = 10;
     b.Data()[2] = 100;
 
-    Kernels::Multiply_Forward(out, a, b);
+    Kernels::Multiply_Forward(out.View(), a.View(), b.View());
 
     EXPECT_FLOAT_EQ(out.Data()[0], 1);
     EXPECT_FLOAT_EQ(out.Data()[1], 20);
@@ -93,7 +93,7 @@ TEST(Kernels, Multiply_Forward_RowBroadcast)
     b.Data()[0] = 2;
     b.Data()[1] = 3;
 
-    Kernels::Multiply_Forward(out, a, b);
+    Kernels::Multiply_Forward(out.View(), a.View(), b.View());
 
     // row 0 * 2
     EXPECT_FLOAT_EQ(out.Data()[0], 2);
@@ -120,7 +120,7 @@ TEST(Kernels, Multiply_Forward_BroadcastingFull)
     b.Data()[1] = 10;
     b.Data()[2] = 100;
 
-    Kernels::Multiply_Forward(out, a, b);
+    Kernels::Multiply_Forward(out.View(), a.View(), b.View());
 
     EXPECT_FLOAT_EQ(out.Data()[0], 2);
     EXPECT_FLOAT_EQ(out.Data()[1], 20);
@@ -138,10 +138,7 @@ TEST(Kernels, Multiply_Forward_ShapeMismatchThrows)
     Tensor b({ 3, 3 });
     Tensor out({ 2, 2 });
 
-    EXPECT_THROW(
-        Kernels::Multiply_Forward(out, a, b),
-        std::runtime_error
-    );
+    EXPECT_THROW(Kernels::Multiply_Forward(out.View(), a.View(), b.View()), std::runtime_error);
 }
 
 
@@ -157,7 +154,7 @@ TEST(Kernels, Multiply_Forward_MatchesNaive)
     b.Data()[1] = 2;
     b.Data()[2] = 3;
 
-    Kernels::Multiply_Forward(out, a, b);
+    Kernels::Multiply_Forward(out.View(), a.View(), b.View());
 
     // naive check
     for (size_t i = 0; i < out.Size(); i++)
@@ -178,7 +175,7 @@ TEST(Kernels, Multiply_Forward_3D_Elementwise)
         b.Data()[i] = 2.0f;
     }
 
-    Kernels::Multiply_Forward(out, a, b);
+    Kernels::Multiply_Forward(out.View(), a.View(), b.View());
 
     for (size_t i = 0; i < out.Size(); i++)
         EXPECT_FLOAT_EQ(out.Data()[i], (i + 1) * 2.0f);
@@ -197,7 +194,7 @@ TEST(Kernels, Multiply_Forward_3D_ScalarBroadcast)
 
     b.Data()[0] = 10.0f;
 
-    Kernels::Multiply_Forward(out, a, b);
+    Kernels::Multiply_Forward(out.View(), a.View(), b.View());
 
     for (size_t i = 0; i < out.Size(); i++)
         EXPECT_FLOAT_EQ(out.Data()[i], (i + 1) * 10.0f);
@@ -220,7 +217,7 @@ TEST(Kernels, Multiply_Forward_3D_VectorBroadcast)
     b.Data()[1] = 10.0f;
     b.Data()[2] = 100.0f;
 
-    Kernels::Multiply_Forward(out, a, b);
+    Kernels::Multiply_Forward(out.View(), a.View(), b.View());
 
     for (size_t i = 0; i < 12; i += 3)
     {
@@ -244,7 +241,7 @@ TEST(Kernels, Multiply_Forward_3D_MatrixBroadcast)
     for (size_t i = 0; i < b.Size(); i++)
         b.Data()[i] = (float)(i + 1);
 
-    Kernels::Multiply_Forward(out, a, b);
+    Kernels::Multiply_Forward(out.View(), a.View(), b.View());
 
     for (size_t i = 0; i < out.Size(); i++)
         EXPECT_FLOAT_EQ(out.Data()[i], b.Data()[i % b.Size()]);
@@ -264,7 +261,7 @@ TEST(Kernels, Multiply_Forward_3D_BroadcastColumn)
     b.Data()[0] = 2.0f;
     b.Data()[1] = 3.0f;
 
-    Kernels::Multiply_Forward(out, a, b);
+    Kernels::Multiply_Forward(out.View(), a.View(), b.View());
 
     // each "row block" must scale correctly
     for (size_t i = 0; i < out.Size(); i++)
@@ -279,10 +276,7 @@ TEST(Kernels, Multiply_Forward_InvalidBroadcastThrows)
     Tensor b({ 3, 5 }); // incompatible
     Tensor out({ 2, 3, 4 });
 
-    EXPECT_THROW(
-        Kernels::Multiply_Forward(out, a, b),
-        std::runtime_error
-    );
+    EXPECT_THROW(Kernels::Multiply_Forward(out.View(), a.View(), b.View()), std::runtime_error);
 }
 
 
@@ -334,7 +328,7 @@ TEST(Kernels, MatMul_Forward_Identity)
     for (size_t i = 0; i < 9; i++)
         b.Data()[i] = (float)(i + 1);
 
-    Kernels::MatMul_Forward(out, a, b);
+    Kernels::MatMul_Forward(out.View(), a.View(), b.View());
 
     for (size_t i = 0; i < 9; i++)
         EXPECT_FLOAT_EQ(out.Data()[i], b.Data()[i]);
@@ -348,10 +342,7 @@ TEST(Kernels, MatMul_Forward_ShapeMismatchThrows)
     Tensor b({ 4, 2 });
     Tensor out({ 2, 2 });
 
-    EXPECT_THROW(
-        Kernels::MatMul_Forward(out, a, b),
-        std::runtime_error
-    );
+    EXPECT_THROW(Kernels::MatMul_Forward(out.View(), a.View(), b.View()), std::runtime_error);
 }
 
 
@@ -370,7 +361,7 @@ TEST(Kernels, MatMul_Forward_Rectangular)
     for (size_t i = 0; i < b.Size(); i++)
         b.Data()[i] = 1.0f;
 
-    Kernels::MatMul_Forward(out, a, b);
+    Kernels::MatMul_Forward(out.View(), a.View(), b.View());
 
     // each output is sum of 2 elements
     for (size_t i = 0; i < out.Size(); i++)
@@ -393,7 +384,7 @@ TEST(Kernels, MatMul_Forward_Batch3D)
     for (size_t i = 0; i < b.Size(); i++)
         b.Data()[i] = (i % 3 == i / 3) ? 1.0f : 0.0f;
 
-    Kernels::MatMul_Forward(out, a, b);
+    Kernels::MatMul_Forward(out.View(), a.View(), b.View());
 
     // just ensure output is valid and consistent
     for (size_t i = 0; i < out.Size(); i++)
@@ -414,7 +405,7 @@ TEST(Kernels, MatMul_Forward_4D_Batch)
     for (size_t i = 0; i < b.Size(); i++)
         b.Data()[i] = 1.0f;
 
-    Kernels::MatMul_Forward(out, a, b);
+    Kernels::MatMul_Forward(out.View(), a.View(), b.View());
 
     for (size_t i = 0; i < out.Size(); i++)
         EXPECT_GT(out.Data()[i], 0.0f);
@@ -428,7 +419,7 @@ TEST(Kernels, MatMul_Forward_OutputShapeCorrect)
     Tensor b({ 3, 7 });
     Tensor out({ 5, 7 });
 
-    Kernels::MatMul_Forward(out, a, b);
+    Kernels::MatMul_Forward(out.View(), a.View(), b.View());
 
     EXPECT_EQ(out.Shape()[0], 5);
     EXPECT_EQ(out.Shape()[1], 7);
@@ -460,7 +451,7 @@ TEST(Kernels, MatMul_Forward_GenericPath_NoIndexCorruption)
     B = B.Reshape({ 1, K, N });
     C = Tensor({ 1, M, N });
 
-    Kernels::MatMul_Forward(C, A, B);
+    Kernels::MatMul_Forward(C.View(), A.View(), B.View());
 
     // Compute expected result manually
     Tensor expected({ M, N });
@@ -473,9 +464,7 @@ TEST(Kernels, MatMul_Forward_GenericPath_NoIndexCorruption)
 
     for (size_t i = 0; i < M; i++)
         for (size_t j = 0; j < N; j++)
-        {
             EXPECT_NEAR(C.At({ 0,i,j }), expected.At({ i,j }), 1e-5f) << "MatMul generic path corrupted indexing logic";
-        }
 }
 
 
@@ -503,7 +492,7 @@ TEST(Kernels, MatMul_Forward_BatchIndependence_GenericPath)
     B = B.Reshape({ batch, K, N });
     C = C.Reshape({ batch, M, N });
 
-    Kernels::MatMul_Forward(C, A, B);
+    Kernels::MatMul_Forward(C.View(), A.View(), B.View());
 
     const float expected[] = { 1, 2, 3, 4, 10, 12, 14, 16 };
     for (size_t i = 0; i < batch * M * N; i++)
@@ -536,7 +525,7 @@ TEST(Kernels, MatMul_Forward_GenericPath_Batched3D)
 
 	Tensor C({ 2, 2, 2 });
 
-    Kernels::MatMul_Forward(C, A, B);
+    Kernels::MatMul_Forward(C.View(), A.View(), B.View());
 
     const float expected[] = { 22, 28, 49, 64, 7, 8, 9, 10 };
 
@@ -558,7 +547,7 @@ TEST(Kernels, Multiply_Forward_Elementwise2D)
     b.Data()[0] = 10; b.Data()[1] = 20;
     b.Data()[2] = 30; b.Data()[3] = 40;
 
-    Kernels::Multiply_Forward(out, a, b);
+    Kernels::Multiply_Forward(out.View(), a.View(), b.View());
 
     EXPECT_FLOAT_EQ(out.Data()[0], 10);
     EXPECT_FLOAT_EQ(out.Data()[1], 40);
@@ -579,7 +568,7 @@ TEST(Kernels, Multiply_Forward_ScalarBroadcast_Stress)
 
     b.Data()[0] = 2.0f;
 
-    Kernels::Multiply_Forward(out, a, b);
+    Kernels::Multiply_Forward(out.View(), a.View(), b.View());
 
     for (size_t i = 0; i < out.Size(); i++)
         EXPECT_FLOAT_EQ(out.Data()[i], a.Data()[i] * 2.0f);
@@ -600,7 +589,7 @@ TEST(Kernels, Multiply_Forward_Broadcast_VectorRow)
     b.Data()[1] = 2;
     b.Data()[2] = 3;
 
-    Kernels::Multiply_Forward(out, a, b);
+    Kernels::Multiply_Forward(out.View(), a.View(), b.View());
 
     EXPECT_FLOAT_EQ(out.Data()[0], 1);
     EXPECT_FLOAT_EQ(out.Data()[1], 2);
@@ -619,7 +608,7 @@ TEST(Kernels, Multiply_Forward_InvalidBroadcast)
     Tensor b({ 2, 2 });
     Tensor out({ 2, 3 });
 
-    EXPECT_THROW(Kernels::Multiply_Forward(out, a, b), std::runtime_error);
+    EXPECT_THROW(Kernels::Multiply_Forward(out.View(), a.View(), b.View()), std::runtime_error);
 }
 
 
@@ -637,7 +626,7 @@ TEST(Kernels, MatMul_Forward_KnownResult)
     b.Data()[2] = 9;  b.Data()[3] = 10;
     b.Data()[4] = 11; b.Data()[5] = 12;
 
-    Kernels::MatMul_Forward(out, a, b);
+    Kernels::MatMul_Forward(out.View(), a.View(), b.View());
 
     EXPECT_FLOAT_EQ(out.Data()[0], 58);
     EXPECT_FLOAT_EQ(out.Data()[1], 64);
@@ -653,7 +642,7 @@ TEST(Kernels, MatMul_Forward_ShapeMismatch)
     Tensor b({ 4, 2 });
     Tensor out({ 2, 2 });
 
-    EXPECT_THROW(Kernels::MatMul_Forward(out, a, b), std::runtime_error);
+    EXPECT_THROW(Kernels::MatMul_Forward(out.View(), a.View(), b.View()), std::runtime_error);
 }
 
 
@@ -670,7 +659,7 @@ TEST(Kernels, MatMul_Forward_BatchConsistency)
         b.Data()[i] = 1.0f;
     }
 
-    Kernels::MatMul_Forward(out, a, b);
+    Kernels::MatMul_Forward(out.View(), a.View(), b.View());
 
     for (size_t i = 0; i < out.Size(); i++)
         EXPECT_GT(out.Data()[i], 0.0f);
@@ -691,7 +680,7 @@ TEST(Kernels, Multiply_Forward_3D_VectorBroadcast_Stress)
     b.Data()[1] = 10;
     b.Data()[2] = 100;
 
-    Kernels::Multiply_Forward(out, a, b);
+    Kernels::Multiply_Forward(out.View(), a.View(), b.View());
 
     for (size_t i = 0; i < out.Size(); i += 3)
     {
@@ -1089,7 +1078,7 @@ TEST(Kernels, Backward_Overall_Sanity)
         b.Data()[i] = 2.0f;
     }
 
-    Kernels::MatMul_Forward(out, a, b);
+    Kernels::MatMul_Forward(out.View(), a.View(), b.View());
 
     for (size_t i = 0; i < 4; i++)
         gradA.Data()[i] = 1.0f;

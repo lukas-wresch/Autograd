@@ -88,9 +88,9 @@ struct Config
 	std::string model;
 	int epochs = 1;
 
-	float lr = 0.0005f;
+	float lr = 0.1f;
 	float momentum = 0.5f;
-	float weight_decay = 0.001f;
+	float weight_decay = 0.0001f;
 	float label_smoothing = 0.0f;
 };
 
@@ -297,6 +297,7 @@ int main(int argc, char** argv)
 		Trainer trainer(data, tape, sgd);
 
 		trainer.Calibrate();
+		tape.SaveToFile(config.model);
 		trainer.Validate(&g_stopRequested);
 	}
 	else if (config.mode == "stats")
