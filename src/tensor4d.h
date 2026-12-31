@@ -608,7 +608,7 @@ public:
 		float sum = 0.0;
 		for (size_t i = 0; i < GetSize(); i++)
 			sum += (Data()[i] - mean) * (Data()[i] - mean);
-		return sum / (float)GetSize();
+		return sum / (float)(GetSize() - 1);
 	}
 
 	float Std() const
