@@ -743,7 +743,10 @@ inline void TapeRecorder<T>::Backward()
             else
             {
                 grads[entry.a] += outer_grad;
-                grads[entry.b] += outer_grad;
+				if (grads[entry.b].GetSize() == 1)
+					grads[entry.b] += outer_grad.Sum();
+				else
+                    grads[entry.b] += outer_grad;
             }
             break;
         case Operator::ElementwiseMul:

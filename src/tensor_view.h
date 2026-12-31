@@ -98,7 +98,7 @@ public:
 	void ComputeStrides()
 	{
 		size_t cur_stride = 1;
-		for (int i = m_Shape.size() - 1; i >= 0; i--)
+		for (int i = (int)m_Shape.size() - 1; i >= 0; i--)
 		{
 			m_Strides[i] = cur_stride;
 			cur_stride *= m_Shape[i];
