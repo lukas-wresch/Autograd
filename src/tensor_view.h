@@ -98,7 +98,7 @@ public:
 	void ComputeStrides()
 	{
 		size_t cur_stride = 1;
-		for (size_t i = m_Shape.size() - 1; i >= 0; i--)
+		for (int i = m_Shape.size() - 1; i >= 0; i--)
 		{
 			m_Strides[i] = cur_stride;
 			cur_stride *= m_Shape[i];
@@ -165,7 +165,7 @@ public:
 		if (idx.size() != m_Shape.size())
 			throw std::runtime_error("dimension mismatch");
 
-		size_t offset = m_Offset;
+		size_t offset = 0;
 
 		size_t i = 0;
 		for (auto it = idx.begin(); it != idx.end(); ++it, ++i)
@@ -184,7 +184,7 @@ public:
 		if (idx.size() != m_Shape.size())
 			throw std::runtime_error("index dimension mismatch");
 
-		size_t offset = m_Offset;
+		size_t offset = 0;
 
 		size_t i = 0;
 		for (auto it = idx.begin(); it != idx.end(); ++it, ++i)

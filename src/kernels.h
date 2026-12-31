@@ -236,6 +236,13 @@ inline void Kernels::MatMul_Forward(TensorView out, const TensorView& A, const T
     std::vector<size_t> expected = ashape;
     expected[ndim - 1] = N;
 
+	for (size_t d = 0; d < ndim - 2; ++d)
+	{
+		if (ashape[d] != bshape[d] && ashape[d] != 1 && bshape[d] != 1)
+			throw std::runtime_error("MatMul batch dimension mismatch");
+		expected[d] = std::max(ashape[d], bshape[d]);
+	}
+
     if (oshape != expected)
         throw std::runtime_error("Shape mismatch");
 
@@ -243,9 +250,15 @@ inline void Kernels::MatMul_Forward(TensorView out, const TensorView& A, const T
     const float* bData = B.Data();
     float* oData = out.Data();
 
-    const auto& aStr = A.Strides();
-    const auto& bStr = B.Strides();
+    auto aStr = A.Strides();
+    auto bStr = B.Strides();
     const auto& oStr = out.Strides();
+
+	for (size_t d = 0; d < ndim - 2; d++)
+	{
+		if (ashape[d] == 1) aStr[d] = 0;
+		if (bshape[d] == 1) bStr[d] = 0;
+	}
 
     auto isContiguous2D = [&]()
         {

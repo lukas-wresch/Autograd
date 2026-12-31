@@ -216,18 +216,18 @@ void Node<T>::_Backwards() const
         left->grad += grad;
         break;
     case Operator::ElementwiseAdd:
-        left->grad += grad;
-        right->grad += grad.Sum();
+        left->grad  += grad;
+        right->grad += grad;
         break;
     case Operator::ElementwiseMul:
         if constexpr (std::is_same_v<T, Tensor4D>)
         {
-            left->grad += right->value * grad;
+            left->grad  += right->value * grad;
             right->grad += left->value * grad;
         }
         else
         {
-            left->grad += right->value.ElementwiseMul(grad);
+            left->grad  += right->value.ElementwiseMul(grad);
             right->grad += left->value.ElementwiseMul(grad);
         }
         break;

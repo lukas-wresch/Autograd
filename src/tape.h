@@ -445,6 +445,8 @@ inline void TapeRecorder<T>::Compile(const NodePtr<T>& root)
             }
         }
     } while (any_change);
+
+    ZeroGradients();
 }
 
 
@@ -741,7 +743,7 @@ inline void TapeRecorder<T>::Backward()
             else
             {
                 grads[entry.a] += outer_grad;
-                grads[entry.b] += outer_grad.Sum();
+                grads[entry.b] += outer_grad;
             }
             break;
         case Operator::ElementwiseMul:

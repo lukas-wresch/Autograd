@@ -313,6 +313,30 @@ TEST(Kernels, MatMul_Forward_Basic2D)
 
 
 
+TEST(Kernels, MatMul_Forward_Tensor4D_BatchBroadcast)
+{
+	Tensor4D W({ 1, 1, 2, 2 }, { 1, 2, 3, 4 });
+    Tensor4D x({ 2, 1, 2, 1 }, { 1, 1, 2, 2 });
+    Tensor4D out({ 2, 1, 2, 1 });
+
+	Kernels::MatMul_Forward(out.View(), W.View(), x.View());
+
+    const float expected[] = { 3, 7, 6, 14 };
+	for (size_t i = 0; i < 4; i++)
+		EXPECT_FLOAT_EQ(out.Data()[i], expected[i]);
+
+    Tensor4D A({ 2, 1, 2, 2 }, { 1, 2, 3, 4, 5, 6, 7, 8 });
+    Tensor4D b({ 1, 1, 2, 1 }, { 1, 1 });
+
+    Kernels::MatMul_Forward(out.View(), A.View(), b.View());
+
+    const float expected2[] = { 3, 7, 11, 15 };
+    for (size_t i = 0; i < 4; i++)
+        EXPECT_FLOAT_EQ(out.Data()[i], expected2[i]);
+}
+
+
+
 TEST(Kernels, MatMul_Forward_Identity)
 {
     Tensor a({ 3, 3 });
